@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gelato de Fresa - AR</title>
-    <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <script type="module" src="https://unpkg.com/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -87,6 +89,29 @@
             width: 100%;
             height: 100%;
             background-color: #f5f5f5;
+            --progress-bar-color: #667eea;
+            --progress-bar-height: 6px;
+        }
+
+        /* Mensaje de carga del modelo 3D */
+        .loading-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            display: none;
+            pointer-events: none;
+            white-space: nowrap;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+        }
+
+        .loading-overlay.is-visible {
+            display: block;
         }
 
         .ar-instructions {
@@ -272,6 +297,7 @@
                 <model-viewer 
                     src="HELADO2.glb"
                     ios-src="HELADO2.usdz"
+                    loading="lazy"
                     alt="Gelato de Fresa en 3D"
                     ar 
                     ar-modes="scene-viewer webxr quick-look"
@@ -290,9 +316,10 @@
                     <div slot="ar-button" class="ar-button">
                         🚀 Ver en Realidad Aumentada
                     </div>
-                    
-                    <div slot="progress-bar" style="display: none;"></div>
                 </model-viewer>
+                <div class="loading-overlay is-visible" id="loadingOverlay" role="status" aria-live="polite">
+                    <span id="loadingText">Cargando modelo 3D…</span>
+                </div>
             </div>
 
             <div class="product-info">
@@ -350,20 +377,37 @@
         // Mejoras para la experiencia del usuario
         document.addEventListener('DOMContentLoaded', function() {
             const modelViewer = document.querySelector('model-viewer');
-            
+            const loadingOverlay = document.querySelector('#loadingOverlay');
+            const loadingText = document.querySelector('#loadingText');
+
+            function hideLoading() {
+                loadingOverlay.classList.remove('is-visible');
+            }
+
+            // Retroalimentación de carga (el modelo empieza a cargar al entrar en vista)
+            modelViewer.addEventListener('progress', function(event) {
+                const pct = Math.round(event.detail.totalProgress * 100);
+                loadingText.textContent = 'Cargando modelo 3D… ' + pct + '%';
+            });
+
             modelViewer.addEventListener('load', function() {
+                hideLoading();
                 console.log('Modelo 3D cargado correctamente');
             });
+
+            modelViewer.addEventListener('error', function(event) {
+                console.error('Error cargando modelo:', event);
+                loadingText.textContent = 'No se pudo cargar el modelo 3D';
+            });
+
+            if (modelViewer.loaded) {
+                hideLoading();
+            }
 
             modelViewer.addEventListener('ar-status', function(event) {
                 if (event.detail.status === 'session-started') {
                     console.log('Sesión AR iniciada');
                 }
-            });
-
-            // Precargar el modelo para mejor rendimiento
-            modelViewer.addEventListener('preload', function() {
-                console.log('Precargando modelo...');
             });
         });
     </script>
